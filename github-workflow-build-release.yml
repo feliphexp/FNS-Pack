@@ -1,0 +1,141 @@
+name: Build & Release FNS-Pack
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão do pacote (ex: 1.0.0). Deixe vazio para auto-gerar com base no Atmosphère."
+        required: false
+        default: ""
+      profile:
+        description: "Perfil para construir"
+        required: true
+        default: "completo"
+        type: choice
+        options:
+          - completo
+          - essencial
+          - ambos
+      publish_release:
+        description: "Publicar GitHub Release automaticamente (requer versão ou tag)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Executar testes unitários (PK31, BMP32, higiene ZIP, configs)
+        run: python -m unittest discover -s tests -v
+
+      - name: Definir versão do pacote
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+          elif [[ -n "${{ github.event.inputs.version }}" ]]; then
+            VER="${{ github.event.inputs.version }}"
+          else
+            VER=""
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Construir e auditar FNS-Pack
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PROFILE="${{ github.event.inputs.profile || 'completo' }}"
+          VER="${{ steps.meta.outputs.version }}"
+          VER_ARGS=()
+          if [[ -n "$VER" ]]; then
+            VER_ARGS=(--version "$VER")
+          fi
+
+          if [[ "$PROFILE" == "ambos" || "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            python scripts/build_pack.py --profile completo "${VER_ARGS[@]}"
+            python scripts/build_pack.py --profile essencial "${VER_ARGS[@]}"
+          else
+            python scripts/build_pack.py --profile "$PROFILE" "${VER_ARGS[@]}"
+          fi
+
+      - name: Gerar notas de release a partir do manifesto
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          dist = Path("dist")
+          manifests = sorted(dist.glob("*.manifest.json"))
+          if not manifests:
+              raise SystemExit("Nenhum manifesto gerado em dist/")
+
+          m = json.loads(manifests[0].read_text(encoding="utf-8"))
+          compat = m["compatibility"]
+          lines = [
+              f"# {m['pack_display_name']} — {m['pack_version']}",
+              "",
+              "Pacote CFW/Homebrew open-source para Nintendo Switch com tema **Midnight Violet** (FNS Oficial).",
+              "",
+              "## Compatibilidade Verificada (PK31 / FSS0)",
+              f"- **Atmosphère:** `{compat['atmosphere_tag']}` (PK31: `{compat['atmosphere_pk31_version']}`)",
+              f"- **HOS Máximo (Atmosphère):** `{compat['atmosphere_max_hos']}`",
+              f"- **Hekate / Nyx PT-BR (fonte):** `{compat.get('hekate_source_tag', compat.get('hekate_tag', 'n/a'))}`",
+              f"- **Splash IA 'FNS Pack' (`package3`):** `{m.get('visuals', {}).get('package3_splash_sha256', 'n/a')}`",
+              f"- **SHA-256 `fusee.bin` == `package3/fusee`:** `{compat['fusee_bin_sha256']}`",
+              "",
+              f"> {compat['note_hos_2360']}",
+              "",
+              "## Componentes Incluídos",
+              "| Componente | Categoria | Versão / Tag | Repositório |",
+              "| --- | --- | --- | --- |",
+          ]
+          for c in m["components"]:
+              lines.append(f"| {c['name']} | `{c['category']}` | `{c['tag']}` | `{c['repo']}` |")
+
+          lines.extend(["", "## Artefatos e SHA-256"])
+          for sha_file in sorted(dist.glob("*.sha256")):
+              lines.append(f"- `{sha_file.read_text(encoding='utf-8').strip()}`")
+
+          Path("dist/RELEASE_NOTES.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+
+      - name: Upload de artefatos do workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: fns-pack-dist
+          path: |
+            dist/*.zip
+            dist/*.sha256
+            dist/*.manifest.json
+            dist/RELEASE_NOTES.md
+
+      - name: Publicar GitHub Release
+        if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.meta.outputs.version != '' && steps.meta.outputs.version || github.run_number) }}
+          name: "FNS-Pack ${{ github.ref_type == 'tag' && github.ref_name || steps.meta.outputs.version }}"
+          body_path: dist/RELEASE_NOTES.md
+          files: |
+            dist/*.zip
+            dist/*.sha256
+            dist/*.manifest.json

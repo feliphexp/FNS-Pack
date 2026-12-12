@@ -1,0 +1,19 @@
+# FNS-Pack - DNS.MITM (Proteção Padrão em TODAS as sessões Atmosphère)
+# Garante bloqueio total dos servidores da Nintendo em qualquer inicialização
+# sob Atmosphère (emuMMC ou fallback), enquanto o Sistema Original (OFW / stock=1)
+# não carrega o Atmosphère e continua funcionando normalmente online.
+# Referência: docs/features/dns_mitm.md (Atmosphère)
+
+# Nintendo (domínios principais e subdomínios)
+127.0.0.1 *nintendo.*
+127.0.0.1 *nintendowifi.net
+127.0.0.1 *nintendo-europe.com
+127.0.0.1 *nintendoswitch.*
+
+# Telemetria e relatórios de erro (reforço aos padrões do Atmosphère)
+127.0.0.1 receive-%.dg.srv.nintendo.net
+127.0.0.1 receive-%.er.srv.nintendo.net
+
+# Respondedor comunitário de teste de conectividade Wi-Fi
+95.216.149.205 *conntest.nintendowifi.net
+95.216.149.205 *ctest.cdn.nintendo.net

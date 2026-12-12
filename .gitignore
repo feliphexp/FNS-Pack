@@ -1,0 +1,16 @@
+# Outputs de build local
+dist/
+.cache/
+*.zip
+*.sha256
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/

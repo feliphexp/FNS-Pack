@@ -1,0 +1,447 @@
+{
+  "pack_name": "FNS-Pack",
+  "pack_display_name": "FNS Pack (Oficial)",
+  "author": "FNS Oficial (feliphexp)",
+  "brand_theme": "Midnight Violet",
+  "license": "GPL-3.0",
+  "profiles": {
+    "completo": [
+      "atmosphere",
+      "hekate-ptbr",
+      "tegraexplorer",
+      "nx-ovlloader",
+      "ultrahand",
+      "ovl-sysmodules",
+      "status-monitor",
+      "missioncontrol",
+      "sys-clk",
+      "sys-ftpd-light",
+      "cardsnx",
+      "90dns-tester",
+      "sphaira",
+      "jksv",
+      "goldleaf",
+      "fns-updater",
+      "fns-doctor",
+      "fns-album",
+      "fns-dvr",
+      "fns-tv",
+      "fns-deck",
+      "switchpresence-ovl"
+    ],
+    "essencial": [
+      "atmosphere",
+      "hekate-ptbr",
+      "tegraexplorer",
+      "nx-ovlloader",
+      "ultrahand",
+      "ovl-sysmodules",
+      "cardsnx",
+      "90dns-tester",
+      "jksv",
+      "fns-updater",
+      "fns-doctor"
+    ]
+  },
+  "components": [
+    {
+      "id": "atmosphere",
+      "name": "Atmosphère CFW",
+      "category": "core",
+      "repo": "Atmosphere-NX/Atmosphere",
+      "allow_prerelease": false,
+      "required": true,
+      "assets": [
+        {
+          "pattern": "^atmosphere-.*\\.zip$",
+          "action": "extract_zip",
+          "dest": "",
+          "exclude_patterns": [
+            "^atmosphere/config_templates/.*$"
+          ]
+        },
+        {
+          "pattern": "^fusee\\.bin$",
+          "action": "copy_file",
+          "dest": "bootloader/payloads/fusee.bin"
+        }
+      ],
+      "notes": "Custom Firmware open-source oficial para Nintendo Switch (inclui hbl, hbmenu e Daybreak). Recebe injeção da logo IA 'FNS Pack' no slot oficial de splash (0x400000) de atmosphere/package3 sem alterar PK31/fusee."
+    },
+    {
+      "id": "hekate-ptbr",
+      "name": "Hekate & Nyx PT-BR (Base CNX)",
+      "category": "core",
+      "repo": "CostelaCNX/CNX",
+      "allow_prerelease": false,
+      "required": true,
+      "assets": [
+        {
+          "pattern": "^CNX\\..*\\.zip$",
+          "action": "extract_hekate_allowlist",
+          "allowlist_patterns": [
+            "^bootloader/sys/emummc\\.kipm$",
+            "^bootloader/sys/libsys_lp0\\.bso$",
+            "^bootloader/sys/libsys_minerva\\.bso$",
+            "^bootloader/sys/nyx\\.bin$",
+            "^bootloader/sys/res\\.pak$",
+            "^bootloader/sys/thk\\.bin$",
+            "^bootloader/sys/l4t/(?!.*\\.bak$).+$"
+          ],
+          "bin_source": "bootloader/update.bin",
+          "copy_bin_to": [
+            "payload.bin",
+            "bootloader/update.bin",
+            "atmosphere/reboot_payload.bin"
+          ]
+        }
+      ],
+      "notes": "Extrai EXCLUSIVAMENTE os binários open-source do Hekate v6.5.5 + Nyx v1.9.5 traduzidos para Português (PT-BR). Todas as logos, fundos, ícones e INIs são 100% substituídos pelo overlay Midnight Violet do FNS Pack."
+    },
+    {
+      "id": "tegraexplorer",
+      "name": "TegraExplorer",
+      "category": "payload",
+      "repo": "suchmememanyskill/TegraExplorer",
+      "allow_prerelease": false,
+      "required": true,
+      "assets": [
+        {
+          "pattern": "^TegraExplorer\\.bin$",
+          "action": "copy_file",
+          "dest": "bootloader/payloads/TegraExplorer.bin"
+        }
+      ],
+      "notes": "Gerenciador de arquivos e scripts em modo payload RCM/Hekate."
+    },
+    {
+      "id": "nx-ovlloader",
+      "name": "nx-ovlloader",
+      "category": "overlay_core",
+      "repo": "ppkantorski/nx-ovlloader",
+      "allow_prerelease": false,
+      "required": true,
+      "sysmodule_enabled_by_default": true,
+      "assets": [
+        {
+          "pattern": "^nx-ovlloader\\.zip$",
+          "action": "extract_zip",
+          "dest": ""
+        }
+      ],
+      "notes": "Sysmodule carregador de overlays (Ultrahand/Tesla). Ativado por padrão."
+    },
+    {
+      "id": "ultrahand",
+      "name": "Ultrahand Overlay",
+      "category": "overlay_core",
+      "repo": "ppkantorski/Ultrahand-Overlay",
+      "allow_prerelease": false,
+      "required": true,
+      "assets": [
+        {
+          "pattern": "^sdout\\.zip$",
+          "action": "extract_zip",
+          "dest": ""
+        }
+      ],
+      "notes": "Menu de overlays moderno com tema Midnight Violet (fns-violet.ini). Combo padrão: ZL + ZR + D-Pad Baixo."
+    },
+    {
+      "id": "ovl-sysmodules",
+      "name": "Sysmodules Overlay",
+      "category": "overlay",
+      "repo": "ppkantorski/ovl-sysmodules",
+      "allow_prerelease": false,
+      "required": true,
+      "assets": [
+        {
+          "pattern": "^ovlSysmodules\\.ovl$",
+          "action": "copy_file",
+          "dest": "switch/.overlays/ovlSysmodules.ovl"
+        }
+      ],
+      "notes": "Permite ligar/desligar sysmodules em tempo real pelo Ultrahand."
+    },
+    {
+      "id": "status-monitor",
+      "name": "Status Monitor Overlay",
+      "category": "overlay",
+      "repo": "masagrator/Status-Monitor-Overlay",
+      "allow_prerelease": false,
+      "required": false,
+      "assets": [
+        {
+          "pattern": "^Status-Monitor-Overlay\\.zip$",
+          "action": "extract_zip",
+          "dest": ""
+        }
+      ],
+      "notes": "Monitoramento de CPU, GPU, RAM, temperatura, bateria e clocks em tempo real."
+    },
+    {
+      "id": "missioncontrol",
+      "name": "MissionControl",
+      "category": "sysmodule",
+      "repo": "ndeadly/MissionControl",
+      "allow_prerelease": false,
+      "required": false,
+      "sysmodule_enabled_by_default": true,
+      "assets": [
+        {
+          "pattern": "^MissionControl-.*\\.zip$",
+          "action": "extract_zip",
+          "dest": ""
+        }
+      ],
+      "notes": "Suporte nativo a controles Bluetooth (DualSense, DualShock 4, Xbox, Wii U Pro, etc.). Atualizado para HOS 23.6.0."
+    },
+    {
+      "id": "sys-clk",
+      "name": "sys-clk",
+      "category": "sysmodule",
+      "repo": "retronx-team/sys-clk",
+      "allow_prerelease": false,
+      "required": false,
+      "sysmodule_enabled_by_default": false,
+      "disable_sysmodule_boot2": true,
+      "assets": [
+        {
+          "pattern": "^sys-clk-.*\\.zip$",
+          "action": "extract_zip",
+          "dest": "",
+          "exclude_patterns": [
+            "^README\\.md$"
+          ]
+        }
+      ],
+      "notes": "Controle de clocks seguro. Desativado por padrão para poupar RAM no HOS 23.x (ative pelo Ultrahand > Sysmodules)."
+    },
+    {
+      "id": "sys-ftpd-light",
+      "name": "sys-ftpd-light",
+      "category": "sysmodule",
+      "repo": "cathery/sys-ftpd-light",
+      "allow_prerelease": false,
+      "required": false,
+      "sysmodule_enabled_by_default": false,
+      "disable_sysmodule_boot2": true,
+      "assets": [
+        {
+          "pattern": "^sys-ftpd-.*\\.zip$",
+          "action": "extract_zip",
+          "dest": ""
+        }
+      ],
+      "notes": "Servidor FTP em segundo plano. Desativado por padrão para preservar memória no HOS 23.x (ative sob demanda pelo Ultrahand)."
+    },
+    {
+      "id": "cardsnx",
+      "name": "CardsNX (+ NXToggle)",
+      "category": "home_menu",
+      "repo": "ad3333m/CardsNX",
+      "allow_prerelease": false,
+      "required": true,
+      "assets": [
+        {
+          "pattern": "^CardsNX-full\\.zip$",
+          "action": "extract_zip",
+          "dest": ""
+        },
+        {
+          "pattern": "^NXToggle\\.nro$",
+          "action": "copy_file",
+          "dest": "switch/NXToggle/NXToggle.nro"
+        }
+      ],
+      "notes": "Menu Home customizado CardsNX (com suporte PT-BR, modo grade, pastas e música sob demanda) + NXToggle para alternar com o menu original."
+    },
+    {
+      "id": "90dns-tester",
+      "name": "90DNS Testing Utility",
+      "category": "security",
+      "repo": "meganukebmp/Switch_90DNS_tester",
+      "allow_prerelease": false,
+      "required": true,
+      "assets": [
+        {
+          "pattern": "^Switch_90DNS_tester\\.nro$",
+          "action": "copy_file",
+          "dest": "switch/90DNS-Tester/Switch_90DNS_tester.nro"
+        }
+      ],
+      "notes": "Ferramenta para verificar diretamente no Switch se todos os domínios da Nintendo estão 100% bloqueados pelo DNS.MITM."
+    },
+    {
+      "id": "sphaira",
+      "name": "Sphaira",
+      "category": "homebrew",
+      "repo": "ITotalJustice/sphaira",
+      "allow_prerelease": false,
+      "required": false,
+      "assets": [
+        {
+          "pattern": "^sphaira\\.zip$",
+          "action": "extract_zip",
+          "dest": "",
+          "exclude_patterns": [
+            "^hbmenu\\.nro$",
+            "^nx2/.*$"
+          ]
+        }
+      ],
+      "notes": "Menu homebrew avançado com gerenciador de arquivos, MTP, FTP e Homebrew App Store integrada."
+    },
+    {
+      "id": "jksv",
+      "name": "JKSV",
+      "category": "homebrew",
+      "repo": "J-D-K/JKSV",
+      "allow_prerelease": false,
+      "required": true,
+      "assets": [
+        {
+          "pattern": "^JKSV\\.nro$",
+          "action": "copy_file",
+          "dest": "switch/JKSV/JKSV.nro"
+        }
+      ],
+      "notes": "Backup e restauração de saves do Nintendo Switch."
+    },
+    {
+      "id": "goldleaf",
+      "name": "Goldleaf",
+      "category": "homebrew",
+      "repo": "XorTroll/Goldleaf",
+      "allow_prerelease": false,
+      "required": false,
+      "assets": [
+        {
+          "pattern": "^Goldleaf\\.nro$",
+          "action": "copy_file",
+          "dest": "switch/Goldleaf/Goldleaf.nro"
+        }
+      ],
+      "notes": "Utilitário multifunções open-source para gerenciamento de arquivos, contas e console."
+    },
+    {
+      "id": "fns-updater",
+      "name": "FNS Updater",
+      "category": "fns",
+      "repo": "feliphexp/FNS-Updater",
+      "allow_prerelease": false,
+      "required": true,
+      "local_fallback": "../FNS-Updater/FNS-Updater.nro",
+      "assets": [
+        {
+          "pattern": "^FNS-Updater\\.nro$",
+          "action": "copy_file",
+          "dest": "switch/FNS-Updater/FNS-Updater.nro"
+        }
+      ],
+      "notes": "Atualizador All-in-One Midnight Violet da FNS Oficial."
+    },
+    {
+      "id": "fns-doctor",
+      "name": "FNS Doctor",
+      "category": "fns",
+      "repo": "feliphexp/FNS-Doctor",
+      "allow_prerelease": false,
+      "required": true,
+      "local_fallback_glob": "../FNS-Doctor/FNS-Doctor-*-SD.zip",
+      "assets": [
+        {
+          "pattern": "^FNS-Doctor-.*-SD\\.zip$",
+          "action": "extract_zip",
+          "dest": ""
+        }
+      ],
+      "notes": "Diagnóstico inteligente de crashes Atmosphère + overlay Tesla/Ultrahand."
+    },
+    {
+      "id": "fns-album",
+      "name": "FNS Album",
+      "category": "fns",
+      "repo": "feliphexp/FNS-Album",
+      "allow_prerelease": false,
+      "required": false,
+      "local_fallback": "../SwitchAlbumServer/FNSAlbum.nro",
+      "assets": [
+        {
+          "pattern": "^FNSAlbum\\.nro$",
+          "action": "copy_file",
+          "dest": "switch/FNS-Album/FNSAlbum.nro"
+        }
+      ],
+      "notes": "Servidor Web Local e Galeria Wi-Fi do Álbum do Switch."
+    },
+    {
+      "id": "fns-dvr",
+      "name": "FNS DVR",
+      "category": "fns",
+      "repo": "feliphexp/fns-dvr",
+      "allow_prerelease": false,
+      "required": false,
+      "local_fallback": "../fns-dvr/fns-dvr.nro",
+      "assets": [
+        {
+          "pattern": "^fns-dvr\\.nro$",
+          "action": "copy_file",
+          "dest": "switch/fns-dvr/fns-dvr.nro"
+        }
+      ],
+      "notes": "Cliente ONVIF/RTSP e DVR Intelbras para Nintendo Switch."
+    },
+    {
+      "id": "fns-tv",
+      "name": "FNS TV",
+      "category": "fns",
+      "repo": "feliphexp/FNS-TV",
+      "allow_prerelease": false,
+      "required": false,
+      "assets": [
+        {
+          "pattern": "^FNSTV\\.nro$",
+          "action": "copy_file",
+          "dest": "switch/FNS-TV/FNSTV.nro"
+        }
+      ],
+      "notes": "Player IPTV para Nintendo Switch por FNS Oficial."
+    },
+    {
+      "id": "fns-deck",
+      "name": "FNS Deck",
+      "category": "fns",
+      "repo": "feliphexp/FNS-Deck",
+      "allow_prerelease": false,
+      "required": false,
+      "assets": [
+        {
+          "pattern": "^FNSDeck\\.nro$",
+          "action": "copy_file",
+          "dest": "switch/FNS-Deck/FNSDeck.nro"
+        }
+      ],
+      "notes": "Controle Macro Deck em PT-BR para Nintendo Switch."
+    },
+    {
+      "id": "switchpresence-ovl",
+      "name": "SwitchPresence OVL",
+      "category": "fns",
+      "repo": "feliphexp/SwitchPresence-OVL",
+      "allow_prerelease": false,
+      "required": false,
+      "sysmodule_enabled_by_default": false,
+      "disable_sysmodule_boot2": true,
+      "local_fallback": "../SwitchPresence-OVL/SwitchPresence-Bundle.zip",
+      "assets": [
+        {
+          "pattern": "^SwitchPresence-Bundle\\.zip$",
+          "action": "extract_zip",
+          "dest": ""
+        }
+      ],
+      "notes": "Overlay + sysmodule de Rich Presence (Discord). Desativado por padrão; configure em config/SwitchPresence-OVL/config.ini e ative pelo Ultrahand."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# FNS-Pack - DNS.MITM (Aplicado EXCLUSIVAMENTE na emuMMC)
+# Bloqueia servidores oficiais da Nintendo na emuMMC enquanto mantém
+# a sysMMC/OFW completamente intacta e sem bloqueios.
+# Referência: docs/features/dns_mitm.md (Atmosphère)
+
+# Nintendo (domínios principais e subdomínios)
+127.0.0.1 *nintendo.*
+127.0.0.1 *nintendowifi.net
+127.0.0.1 *nintendo-europe.com
+127.0.0.1 *nintendoswitch.*
+
+# Telemetria e relatórios de erro (reforço aos padrões do Atmosphère)
+127.0.0.1 receive-%.dg.srv.nintendo.net
+127.0.0.1 receive-%.er.srv.nintendo.net
+
+# Respondedor comunitário de teste de conectividade Wi-Fi (mantém teste de rede sem erro na emuMMC)
+# Como o DNS.MITM aplica a última regra correspondente, estas linhas valem apenas para o teste de conexão.
+95.216.149.205 *conntest.nintendowifi.net
+95.216.149.205 *ctest.cdn.nintendo.net
