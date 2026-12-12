@@ -37,6 +37,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from pk31_verify import (  # noqa: E402
+    inject_boot_kip_splash_into_package3,
     inject_splash_into_package3,
     inspect_package3_file,
     sha256_file,
@@ -624,16 +625,22 @@ def main() -> int:
         overlay_files = apply_overlay_sd(ROOT_DIR / "overlay_sd", stage_root)
         print(f"\nOverlay FNS Midnight Violet aplicado: {len(overlay_files)} arquivos.")
 
-        # Injeta a logo IA 'FNS Pack' no slot oficial de splash (0x400000..0x7C0000) do atmosphere/package3
-        # (exibida logo após o Hekate fechar ao iniciar a emuMMC; preserva 100% PK31/FSS0 e fusee.bin)
+        # Injeta a logo IA 'FNS Pack' nos DOIS slots oficiais de atmosphere/package3:
+        # 1) Slot 0x400000..0x7C0000 (full-screen 1280x720 exibido pelo fusee.bin)
+        # 2) KIP 'boot' (210x172 em .rodata, substituindo o triângulo branco do Atmosphère exibido pós-Hekate em pkg3= e fusee)
         pkg3_path = stage_root / "atmosphere" / "package3"
         splash_bmp_path = stage_root / "bootloader" / "res" / "bootlogo_fns.bmp"
+        boot_kip_bmp_path = ROOT_DIR / "assets" / "boot_kip_fns_210x172.bmp"
         patched_pkg3, splash_sha256 = inject_splash_into_package3(
             pkg3_path.read_bytes(),
             splash_bmp_path.read_bytes(),
         )
+        patched_pkg3, boot_kip_splash_sha256 = inject_boot_kip_splash_into_package3(
+            patched_pkg3,
+            boot_kip_bmp_path.read_bytes(),
+        )
         pkg3_path.write_bytes(patched_pkg3)
-        print(f"Splash IA 'FNS Pack' injetado em atmosphere/package3 (sha256={splash_sha256[:16]}...).")
+        print(f"Splash IA 'FNS Pack' injetado em atmosphere/package3 (fusee={splash_sha256[:16]}..., boot_kip={boot_kip_splash_sha256[:16]}...).")
 
         # Inspeciona PK31 pós-injeção para metadados exatos do manifesto
         pk31_info = inspect_package3_file(pkg3_path)
@@ -668,6 +675,8 @@ def main() -> int:
                 "hekate_source": "CostelaCNX/CNX (allowlist exclusiva bootloader/sys + update.bin)",
                 "ai_boot_splash_injected_in_package3": True,
                 "package3_splash_sha256": splash_sha256,
+                "boot_kip_splash_replaced_with_ai_logo": True,
+                "boot_kip_splash_sha256": boot_kip_splash_sha256,
             },
             "compatibility": {
                 "atmosphere_tag": ams_tag,

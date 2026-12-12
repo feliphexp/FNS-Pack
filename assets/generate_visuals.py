@@ -241,6 +241,53 @@ def generate_bootlogo_landscape() -> Image.Image:
     return img
 
 
+def generate_boot_kip_logo_210x172() -> Image.Image:
+    """
+    Gera a logo 210x172 (ARGB em fundo preto puro #000000) para substituir o triângulo
+    branco do Atmosphère dentro do KIP stratosphere/boot (boot_splash_screen_notext.inc),
+    com remoção suave do fundo escuro para fusão OLED invisível na tela preta do Switch.
+    """
+    w, h = 210, 172
+    if AI_SPLASH_SOURCE.is_file():
+        src = Image.open(AI_SPLASH_SOURCE).convert("RGBA")
+        sw, sh = src.size
+        # Recorte com folga confortável nas laterais para "FNS Pack" nunca encostar na borda
+        crop_h = int(sh * 0.84)
+        crop_w = int(crop_h * (w / h))
+        cx, cy = sw // 2, int(sh * 0.50)
+        x0 = max(0, cx - crop_w // 2)
+        y0 = max(0, cy - crop_h // 2)
+        cropped = src.crop((x0, y0, min(sw, x0 + crop_w), min(sh, y0 + crop_h)))
+        img = cropped.resize((w, h), Image.Resampling.LANCZOS)
+    else:
+        img = generate_bootlogo_landscape().resize((w, h), Image.Resampling.LANCZOS)
+
+    px = img.load()
+    margin_x, margin_y = 14.0, 14.0
+    for y in range(h):
+        vy = min(y / margin_y, (h - 1 - y) / margin_y, 1.0)
+        for x in range(w):
+            vx = min(x / margin_x, (w - 1 - x) / margin_x, 1.0)
+            edge_fade = vx * vy
+            edge_fade = edge_fade * edge_fade * (3.0 - 2.0 * edge_fade)
+            r, g, b, _ = px[x, y]
+            # Remove o piso de fundo escuro violeta (#1A0C30) mantendo o neon e as letras metálicas nítidos
+            peak = max(r, g, b)
+            if peak <= 52:
+                lum_gate = 0.0
+            elif peak < 96:
+                t = (peak - 52) / 44.0
+                lum_gate = t * t * (3.0 - 2.0 * t)
+            else:
+                lum_gate = 1.0
+            gain = edge_fade * lum_gate
+            r_out = min(255, int(max(0, r - 18) * 1.12 * gain))
+            g_out = min(255, int(max(0, g - 12) * 1.12 * gain))
+            b_out = min(255, int(max(0, b - 28) * 1.12 * gain))
+            px[x, y] = (r_out, g_out, b_out, 255)
+    return img
+
+
 def draw_rounded_card_base(
     size: int,
     accent: Tuple[int, int, int],
@@ -470,6 +517,13 @@ def main() -> None:
     assert boot_portrait.size == (720, 1280), f"Unexpected bootlogo size: {boot_portrait.size}"
     save_bmp32_argb(boot_portrait, OVERLAY_BOOTLOADER / "bootlogo.bmp")
     shutil.copy2(OVERLAY_BOOTLOADER / "bootlogo.bmp", OVERLAY_RES / "bootlogo_fns.bmp")
+
+    # 2b. Logo 210x172 para substituir o triângulo interno do Atmosphère no KIP stratosphere/boot
+    boot_kip_logo = generate_boot_kip_logo_210x172()
+    save_bmp32_argb(boot_kip_logo, ASSETS_DIR / "boot_kip_fns_210x172.bmp")
+    preview_kip = Image.new("RGBA", (1280, 720), (0, 0, 0, 255))
+    preview_kip.paste(boot_kip_logo, (535, 274))
+    preview_kip.save(ASSETS_DIR / "preview_boot_kip_720p.png")
 
     # 3. Ícones 192x192 32-bit ARGB (substitui TODOS os ícones padrão do Hekate/Nyx + L4T)
     icons = [

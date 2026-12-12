@@ -32,7 +32,12 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from pk31_verify import Package3Info, verify_package3_fusee_pair, verify_package3_splash  # noqa: E402
+from pk31_verify import (  # noqa: E402
+    Package3Info,
+    verify_package3_boot_kip_splash,
+    verify_package3_fusee_pair,
+    verify_package3_splash,
+)
 
 # Caminhos de usuário que NUNCA podem estar dentro de um pacote CFW distribuível
 PROTECTED_USER_PREFIXES = (
@@ -264,6 +269,14 @@ def verify_zip_pack(zip_path: Path) -> AuditReport:
                     report.note(sp_msg)
                 else:
                     report.fail(sp_msg)
+
+            boot_kip_bmp = SCRIPT_DIR.parent / "assets" / "boot_kip_fns_210x172.bmp"
+            if boot_kip_bmp.is_file():
+                ok_bk, bk_msg = verify_package3_boot_kip_splash(pkg3_bytes, boot_kip_bmp.read_bytes())
+                if ok_bk:
+                    report.note(bk_msg)
+                else:
+                    report.fail(bk_msg)
 
         # 4. Identidade de payload.bin == bootloader/update.bin == atmosphere/reboot_payload.bin + Hekate PT-BR limpo
         hekate_copies = ["payload.bin", "bootloader/update.bin", "atmosphere/reboot_payload.bin"]

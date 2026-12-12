@@ -1,6 +1,7 @@
-# Outputs de build local
+# Outputs de build local e backups de microSD
 dist/
 .cache/
+_sd_backups/
 *.zip
 *.sha256
 

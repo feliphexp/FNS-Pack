@@ -17,9 +17,16 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from pk31_verify import (  # noqa: E402
+    AMS_BOOT_SPLASH_PREFIX,
+    BOOT_KIP_PROGRAM_ID,
+    BOOT_KIP_SPLASH_BYTES,
+    EXTERNAL_PACKAGE_KIPS_BASE,
+    KIP_METAS_OFFSET,
     PACKAGE3_EXPECTED_SIZE,
+    inject_boot_kip_splash_into_package3,
     inject_splash_into_package3,
     inspect_package3_bytes,
+    verify_package3_boot_kip_splash,
     verify_package3_fusee_pair,
     verify_package3_splash,
 )
@@ -124,6 +131,57 @@ class TestPk31Verifier(unittest.TestCase):
         self.assertEqual(info.ams_version_str, "1.12.3")
         ok_sp, sp_msg = verify_package3_splash(patched, bmp_bytes)
         self.assertTrue(ok_sp, sp_msg)
+
+    def test_boot_kip_splash_replacement_updates_fss0_and_kip_metas(self) -> None:
+        import hashlib
+        fusee = b"FUSEE_1123_UNTOUCHED" * 128
+        ro_pad_before = b"\xAA" * 0x100
+        orig_splash = AMS_BOOT_SPLASH_PREFIX + b"\xFF" * (BOOT_KIP_SPLASH_BYTES - len(AMS_BOOT_SPLASH_PREFIX))
+        ro_pad_after = b"\xBB" * 0x100
+        ro_sec = ro_pad_before + orig_splash + ro_pad_after
+        text_sec = b"\x11" * 0x200
+        data_sec = b"\x22" * 0x100
+
+        kip_hdr = bytearray(0x100)
+        kip_hdr[0:4] = b"KIP1"
+        kip_hdr[4:8] = b"boot"
+        kip_hdr[0x1F] = 0x1D  # text+data compressed bit set, ro uncompressed for synthetic test
+        struct.pack_into("<III", kip_hdr, 0x20, 0x0, len(text_sec), len(text_sec))
+        struct.pack_into("<III", kip_hdr, 0x30, 0x1000, len(ro_sec), len(ro_sec))
+        struct.pack_into("<III", kip_hdr, 0x40, 0x40000, len(data_sec), len(data_sec))
+        orig_kip = bytes(kip_hdr) + text_sec + ro_sec + data_sec
+
+        buf = bytearray(PACKAGE3_EXPECTED_SIZE)
+        buf[0:4] = b"PK31"
+        struct.pack_into("<I", buf, 0x04, 0x20)
+        struct.pack_into("<I", buf, 0x10, 1)  # num_kips = 1
+        buf[0x20:0x24] = b"FSS0"
+        struct.pack_into("<I", buf, 0x24, PACKAGE3_EXPECTED_SIZE)
+        struct.pack_into("<I", buf, 0x2C, 0x40)
+        struct.pack_into("<I", buf, 0x30, 2)  # boot + fusee
+        struct.pack_into("<I", buf, 0x34, (23 << 24) | (6 << 16))
+        struct.pack_into("<I", buf, 0x38, (1 << 24) | (12 << 16) | (3 << 8))
+
+        boot_off = 0x194680
+        struct.pack_into("<IIBB", buf, 0x40, boot_off, len(orig_kip), 6, 0)
+        buf[0x50:0x54] = b"boot"
+        struct.pack_into("<IIBB", buf, 0x60, 0x7C0000, len(fusee), 2, 0)
+        buf[0x70:0x75] = b"fusee"
+
+        buf[boot_off : boot_off + len(orig_kip)] = orig_kip
+        buf[0x7C0000 : 0x7C0000 + len(fusee)] = fusee
+
+        # kip_metas slot 0 = boot
+        struct.pack_into("<QII", buf, KIP_METAS_OFFSET, BOOT_KIP_PROGRAM_ID, boot_off - EXTERNAL_PACKAGE_KIPS_BASE, len(orig_kip))
+        buf[KIP_METAS_OFFSET + 16 : KIP_METAS_OFFSET + 48] = hashlib.sha256(orig_kip).digest()
+
+        bmp_kip = (ROOT_DIR / "assets" / "boot_kip_fns_210x172.bmp").read_bytes()
+        patched, _ = inject_boot_kip_splash_into_package3(bytes(buf), bmp_kip)
+
+        ok_pair, _, _, msg = verify_package3_fusee_pair(patched, fusee)
+        self.assertTrue(ok_pair, msg)
+        ok_bk, bk_msg = verify_package3_boot_kip_splash(patched, bmp_kip)
+        self.assertTrue(ok_bk, bk_msg)
 
 
 class TestBmp32Validation(unittest.TestCase):
